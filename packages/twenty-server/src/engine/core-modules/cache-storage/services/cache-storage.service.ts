@@ -183,7 +183,22 @@ export class CacheStorageService {
 
   async flushByPattern(scanPattern: string): Promise<void> {
     if (!this.isRedisCache()) {
-      throw new Error('flushByPattern is only supported with Redis cache');
+      const regex = new RegExp(
+        '^' +
+          `${this.namespace}:${scanPattern}`
+            .replace(/[.+^${}()|[\]\\]/g, '\\$&')
+            .replace(/\*/g, '.*')
+            .replace(/\?/g, '.'),
+      );
+
+      const store = this.cache.store;
+      const keys = await store.keys();
+
+      await Promise.all(
+        keys.filter((key) => regex.test(key)).map((key) => store.del(key)),
+      );
+
+      return;
     }
 
     const redisClient = (this.cache as RedisCache).store.client;
@@ -208,9 +223,29 @@ export class CacheStorageService {
 
   async scanAndCountSetMembers(scanPattern: string): Promise<number> {
     if (!this.isRedisCache()) {
-      throw new Error(
-        'scanAndCountSetMembers is only supported with Redis cache',
+      const regex = new RegExp(
+        '^' +
+          `${this.namespace}:${scanPattern}`
+            .replace(/[.+^${}()|[\]\\]/g, '\\$&')
+            .replace(/\*/g, '.*')
+            .replace(/\?/g, '.'),
       );
+
+      const store = this.cache.store;
+      const keys = await store.keys();
+      let totalCount = 0;
+
+      for (const key of keys) {
+        if (regex.test(key)) {
+          const value = await store.get<string[]>(key);
+
+          if (Array.isArray(value)) {
+            totalCount += value.length;
+          }
+        }
+      }
+
+      return totalCount;
     }
 
     const redisClient = (this.cache as RedisCache).store.client;
@@ -247,9 +282,22 @@ export class CacheStorageService {
     return totalCount;
   }
 
+  // In-memory lock store for local mode (single-process safe)
+  private static inMemoryLocks = new Map<string, number>();
+
   async acquireLock(key: string, ttl = 1000): Promise<boolean> {
     if (!this.isRedisCache()) {
-      throw new Error('acquireLock is only supported with Redis cache');
+      const lockKey = this.getKey(key);
+      const now = Date.now();
+      const existingExpiry = CacheStorageService.inMemoryLocks.get(lockKey);
+
+      if (existingExpiry !== undefined && existingExpiry > now) {
+        return false;
+      }
+
+      CacheStorageService.inMemoryLocks.set(lockKey, now + ttl);
+
+      return true;
     }
 
     const redisClient = (this.cache as RedisCache).store.client;
@@ -264,7 +312,9 @@ export class CacheStorageService {
 
   async releaseLock(key: string): Promise<void> {
     if (!this.isRedisCache()) {
-      throw new Error('releaseLock is only supported with Redis cache');
+      CacheStorageService.inMemoryLocks.delete(this.getKey(key));
+
+      return;
     }
 
     await this.del(key);

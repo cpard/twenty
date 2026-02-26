@@ -119,6 +119,14 @@
         "command": "node dist/queue-worker/queue-worker.js"
       }
     },
+    "local": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
+      "options": {
+        "cwd": "packages/twenty-server",
+        "command": "node dist/local.js"
+      }
+    },
     "typeorm": {
       "executor": "nx:run-commands",
       "options": {

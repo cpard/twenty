@@ -12,6 +12,7 @@ import { type WorkerQueueHealth } from 'src/engine/core-modules/admin-panel/type
 import { withHealthCheckTimeout } from 'src/engine/core-modules/admin-panel/utils/health-check-timeout.util';
 import { MessageQueue } from 'src/engine/core-modules/message-queue/message-queue.constants';
 import { RedisClientService } from 'src/engine/core-modules/redis-client/redis-client.service';
+import { TwentyConfigService } from 'src/engine/core-modules/twenty-config/twenty-config.service';
 
 @Injectable()
 export class WorkerHealthIndicator {
@@ -20,10 +21,18 @@ export class WorkerHealthIndicator {
   constructor(
     private readonly redisClient: RedisClientService,
     private readonly healthIndicatorService: HealthIndicatorService,
+    private readonly twentyConfigService: TwentyConfigService,
   ) {}
 
   async isHealthy(): Promise<HealthIndicatorResult> {
     const indicator = this.healthIndicatorService.check('worker');
+
+    if (this.twentyConfigService.get('LOCAL_MODE')) {
+      return indicator.up({
+        queues: [],
+        mode: 'local (sync driver, in-process)',
+      });
+    }
 
     try {
       const workerStatus = await withHealthCheckTimeout(

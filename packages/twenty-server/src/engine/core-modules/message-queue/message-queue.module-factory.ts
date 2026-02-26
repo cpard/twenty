@@ -2,6 +2,7 @@ import {
   type BullMQDriverFactoryOptions,
   MessageQueueDriverType,
   type MessageQueueModuleOptions,
+  type SyncDriverFactoryOptions,
 } from 'src/engine/core-modules/message-queue/interfaces';
 import { type MetricsService } from 'src/engine/core-modules/metrics/metrics.service';
 import { type RedisClientService } from 'src/engine/core-modules/redis-client/redis-client.service';
@@ -15,13 +16,21 @@ import { type TwentyConfigService } from 'src/engine/core-modules/twenty-config/
  * @param metricsService
  */
 export const messageQueueModuleFactory = async (
-  _twentyConfigService: TwentyConfigService,
+  twentyConfigService: TwentyConfigService,
   redisClientService: RedisClientService,
   metricsService: MetricsService,
 ): Promise<MessageQueueModuleOptions> => {
-  const driverType = MessageQueueDriverType.BullMQ;
+  const driverType = twentyConfigService.get('LOCAL_MODE')
+    ? MessageQueueDriverType.Sync
+    : MessageQueueDriverType.BullMQ;
 
   switch (driverType) {
+    case MessageQueueDriverType.Sync: {
+      return {
+        type: MessageQueueDriverType.Sync,
+        options: {},
+      } satisfies SyncDriverFactoryOptions;
+    }
     case MessageQueueDriverType.BullMQ: {
       return {
         type: MessageQueueDriverType.BullMQ,

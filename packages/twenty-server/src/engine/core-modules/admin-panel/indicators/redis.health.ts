@@ -8,6 +8,7 @@ import { HEALTH_ERROR_MESSAGES } from 'src/engine/core-modules/admin-panel/const
 import { withHealthCheckTimeout } from 'src/engine/core-modules/admin-panel/utils/health-check-timeout.util';
 import { HealthStateManager } from 'src/engine/core-modules/admin-panel/utils/health-state-manager.util';
 import { RedisClientService } from 'src/engine/core-modules/redis-client/redis-client.service';
+import { TwentyConfigService } from 'src/engine/core-modules/twenty-config/twenty-config.service';
 
 @Injectable()
 export class RedisHealthIndicator {
@@ -16,10 +17,22 @@ export class RedisHealthIndicator {
   constructor(
     private readonly redisClient: RedisClientService,
     private readonly healthIndicatorService: HealthIndicatorService,
+    private readonly twentyConfigService: TwentyConfigService,
   ) {}
 
   async isHealthy(): Promise<HealthIndicatorResult> {
     const indicator = this.healthIndicatorService.check('redis');
+
+    if (this.twentyConfigService.get('LOCAL_MODE')) {
+      return indicator.up({
+        details: {
+          system: {
+            timestamp: new Date().toISOString(),
+            mode: 'local (in-memory)',
+          },
+        },
+      });
+    }
 
     try {
       const [info, memory, clients, stats] = await withHealthCheckTimeout(

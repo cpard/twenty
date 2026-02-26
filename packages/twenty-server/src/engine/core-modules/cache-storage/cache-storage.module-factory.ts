@@ -8,7 +8,9 @@ import { type TwentyConfigService } from 'src/engine/core-modules/twenty-config/
 export const cacheStorageModuleFactory = (
   twentyConfigService: TwentyConfigService,
 ): CacheModuleOptions => {
-  const cacheStorageType = CacheStorageType.Redis;
+  const cacheStorageType = twentyConfigService.get('LOCAL_MODE')
+    ? CacheStorageType.Memory
+    : CacheStorageType.Redis;
   const cacheStorageTtl = twentyConfigService.get('CACHE_STORAGE_TTL');
   const cacheModuleOptions: CacheModuleOptions = {
     isGlobal: true,
@@ -16,9 +18,9 @@ export const cacheStorageModuleFactory = (
   };
 
   switch (cacheStorageType) {
-    /* case CacheStorageType.Memory: {
+    case CacheStorageType.Memory: {
       return cacheModuleOptions;
-    }*/
+    }
     case CacheStorageType.Redis: {
       const redisUrl = twentyConfigService.get('REDIS_URL');
 

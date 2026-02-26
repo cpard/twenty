@@ -1,11 +1,26 @@
 import { Injectable } from '@nestjs/common';
 
+import { type PubSubEngine } from 'graphql-subscriptions';
+
 import { RedisClientService } from 'src/engine/core-modules/redis-client/redis-client.service';
+import { TwentyConfigService } from 'src/engine/core-modules/twenty-config/twenty-config.service';
 import { SubscriptionChannel } from 'src/engine/subscriptions/enums/subscription-channel.enum';
+import { getInMemoryPubSub } from 'src/engine/subscriptions/in-memory-pubsub';
 
 @Injectable()
 export class SubscriptionService {
-  constructor(private readonly redisClient: RedisClientService) {}
+  constructor(
+    private readonly redisClient: RedisClientService,
+    private readonly twentyConfigService: TwentyConfigService,
+  ) {}
+
+  private getPubSubClient(): PubSubEngine {
+    if (this.twentyConfigService.get('LOCAL_MODE')) {
+      return getInMemoryPubSub();
+    }
+
+    return this.redisClient.getPubSubClient();
+  }
 
   private getSubscriptionChannel({
     channel,
@@ -34,7 +49,7 @@ export class SubscriptionService {
     channel: SubscriptionChannel;
     workspaceId: string;
   }) {
-    const client = this.redisClient.getPubSubClient();
+    const client = this.getPubSubClient();
 
     return client.asyncIterator(
       this.getSubscriptionChannel({ channel, workspaceId }),
@@ -48,7 +63,7 @@ export class SubscriptionService {
     workspaceId: string;
     eventStreamChannelId: string;
   }) {
-    const client = this.redisClient.getPubSubClient();
+    const client = this.getPubSubClient();
 
     return client.asyncIterator(
       this.getEventStreamChannel({ workspaceId, eventStreamChannelId }),
@@ -64,7 +79,7 @@ export class SubscriptionService {
     payload: T;
     workspaceId: string;
   }): Promise<void> {
-    const client = this.redisClient.getPubSubClient();
+    const client = this.getPubSubClient();
 
     await client.publish(
       this.getSubscriptionChannel({ channel, workspaceId }),
@@ -81,7 +96,7 @@ export class SubscriptionService {
     eventStreamChannelId: string;
     payload: T;
   }): Promise<void> {
-    const client = this.redisClient.getPubSubClient();
+    const client = this.getPubSubClient();
 
     await client.publish(
       this.getEventStreamChannel({ workspaceId, eventStreamChannelId }),

@@ -2,6 +2,9 @@ import { type TypeOrmModuleOptions } from '@nestjs/typeorm';
 
 import { config } from 'dotenv';
 import { DataSource, type DataSourceOptions, type LogLevel } from 'typeorm';
+
+import { getPGliteDriver } from 'src/database/pglite/pglite-server';
+
 config({
   path: process.env.NODE_ENV === 'test' ? '.env.test' : '.env',
   override: true,
@@ -74,6 +77,9 @@ export const typeORMCoreModuleOptions: TypeOrmModuleOptions = {
   extra: {
     query_timeout: 15000,
   },
+  ...(process.env.LOCAL_MODE === 'true'
+    ? { driver: getPGliteDriver() }
+    : {}),
 };
 
 export const connectionSource = new DataSource(

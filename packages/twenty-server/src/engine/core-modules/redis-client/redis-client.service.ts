@@ -21,7 +21,9 @@ export class RedisClientService implements OnModuleDestroy {
         this.twentyConfigService.get('REDIS_URL');
 
       if (!redisQueueUrl) {
-        throw new Error('REDIS_QUEUE_URL or REDIS_URL must be defined');
+        throw new Error(
+          'Redis is not available in local mode. Cache, queue, and session services should use in-memory drivers.',
+        );
       }
 
       this.redisQueueClient = new IORedis(redisQueueUrl, {
@@ -37,7 +39,9 @@ export class RedisClientService implements OnModuleDestroy {
       const redisUrl = this.twentyConfigService.get('REDIS_URL');
 
       if (!redisUrl) {
-        throw new Error('REDIS_URL must be defined');
+        throw new Error(
+          'Redis is not available in local mode. Cache, queue, and session services should use in-memory drivers.',
+        );
       }
 
       this.redisClient = new IORedis(redisUrl, {

@@ -80,6 +80,34 @@ const bootstrap = async () => {
   generateFrontConfig();
 
   await app.listen(twentyConfigService.get('NODE_PORT'));
+
+  // Seed workspace on first run in local mode
+  if (process.env.LOCAL_FIRST_RUN === 'true') {
+    try {
+      // eslint-disable-next-line no-console
+      console.log('[local-mode] Seeding default workspace...');
+      const { DevSeederService } = await import(
+        'src/engine/workspace-manager/dev-seeder/services/dev-seeder.service'
+      );
+      const { SEED_APPLE_WORKSPACE_ID } = await import(
+        'src/engine/workspace-manager/dev-seeder/core/constants/seeder-workspaces.constant'
+      );
+
+      const devSeeder = app.get(DevSeederService);
+
+      await devSeeder.seedDev(SEED_APPLE_WORKSPACE_ID);
+      // eslint-disable-next-line no-console
+      console.log('[local-mode] Workspace seeded successfully');
+      // eslint-disable-next-line no-console
+      console.log(
+        '[local-mode] Login with: tim@apple.dev / tim@apple.dev',
+      );
+    } catch (error) {
+      // eslint-disable-next-line no-console
+      console.error('[local-mode] Failed to seed workspace:', error);
+    }
+    delete process.env.LOCAL_FIRST_RUN;
+  }
 };
 
 bootstrap();

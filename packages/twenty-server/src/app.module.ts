@@ -19,6 +19,8 @@ import { GraphQLConfigService } from 'src/engine/api/graphql/graphql-config/grap
 import { MetadataGraphQLApiModule } from 'src/engine/api/graphql/metadata-graphql-api.module';
 import { McpModule } from 'src/engine/api/mcp/mcp.module';
 import { RestApiModule } from 'src/engine/api/rest/rest-api.module';
+import { JobsModule } from 'src/engine/core-modules/message-queue/jobs.module';
+import { MessageQueueModule } from 'src/engine/core-modules/message-queue/message-queue.module';
 import { MetricsModule } from 'src/engine/core-modules/metrics/metrics.module';
 import { DataloaderModule } from 'src/engine/dataloaders/dataloader.module';
 import { DataSourceModule } from 'src/engine/metadata-modules/data-source/data-source.module';
@@ -31,6 +33,7 @@ import { GlobalWorkspaceDataSourceModule } from 'src/engine/twenty-orm/global-wo
 import { TwentyORMModule } from 'src/engine/twenty-orm/twenty-orm.module';
 import { WorkspaceCacheStorageModule } from 'src/engine/workspace-cache-storage/workspace-cache-storage.module';
 import { ModulesModule } from 'src/modules/modules.module';
+import { DevSeederModule } from 'src/engine/workspace-manager/dev-seeder/dev-seeder.module';
 
 import { ClickHouseModule } from './database/clickHouse/clickHouse.module';
 import { CoreEngineModule } from './engine/core-modules/core-engine.module';
@@ -98,14 +101,16 @@ export class AppModule {
       );
     }
 
-    // Messaque Queue explorer only for sync driver
-    // Maybe we don't need to conditionaly register the explorer, because we're creating a jobs module
-    // that will expose classes that are only used in the queue worker
-    /*
-    if (process.env.MESSAGE_QUEUE_TYPE === MessageQueueDriverType.Sync) {
+    // In local mode, merge worker into main process (sync driver + job handlers)
+    if (process.env.LOCAL_MODE === 'true') {
       modules.push(MessageQueueModule.registerExplorer());
+      modules.push(JobsModule);
     }
-    */
+
+    // Include DevSeederModule on first run so workspace seeding can happen after bootstrap
+    if (process.env.LOCAL_FIRST_RUN === 'true') {
+      modules.push(DevSeederModule);
+    }
 
     return modules;
   }

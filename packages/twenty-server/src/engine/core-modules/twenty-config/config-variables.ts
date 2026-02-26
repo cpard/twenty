@@ -952,6 +952,7 @@ export class ConfigVariables {
     isEnvOnly: true,
     type: ConfigVariableType.STRING,
   })
+  @ValidateIf((env) => !env.LOCAL_MODE)
   @IsUrl({
     protocols: ['redis', 'rediss'],
     require_tld: false,
@@ -1352,6 +1353,26 @@ export class ConfigVariables {
   })
   @IsOptional()
   AI_ENABLED_MODEL_IDS: string[] = [];
+
+  @ConfigVariablesMetadata({
+    group: ConfigVariablesGroup.SERVER_CONFIG,
+    description:
+      'Run in local mode with zero external services (no Redis, in-memory queues/cache/sessions, single process)',
+    type: ConfigVariableType.BOOLEAN,
+    isEnvOnly: true,
+  })
+  @IsOptional()
+  LOCAL_MODE = false;
+
+  @ConfigVariablesMetadata({
+    group: ConfigVariablesGroup.SERVER_CONFIG,
+    description:
+      'Data directory for local mode persistence (PGlite data, file storage)',
+    type: ConfigVariableType.STRING,
+    isEnvOnly: true,
+  })
+  @IsOptional()
+  LOCAL_DATA_DIR = '~/.twenty-crm';
 
   @ConfigVariablesMetadata({
     group: ConfigVariablesGroup.SERVER_CONFIG,

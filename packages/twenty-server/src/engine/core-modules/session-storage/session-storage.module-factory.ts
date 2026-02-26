@@ -1,5 +1,7 @@
 import { createHash } from 'crypto';
 
+import { Logger } from '@nestjs/common';
+
 import RedisStore from 'connect-redis';
 import { createClient } from 'redis';
 
@@ -11,7 +13,9 @@ import { type TwentyConfigService } from 'src/engine/core-modules/twenty-config/
 export const getSessionStorageOptions = (
   twentyConfigService: TwentyConfigService,
 ): session.SessionOptions => {
-  const cacheStorageType = CacheStorageType.Redis;
+  const cacheStorageType = twentyConfigService.get('LOCAL_MODE')
+    ? CacheStorageType.Memory
+    : CacheStorageType.Redis;
 
   const SERVER_URL = twentyConfigService.get('SERVER_URL');
 
@@ -39,13 +43,13 @@ export const getSessionStorageOptions = (
   };
 
   switch (cacheStorageType) {
-    /* case CacheStorageType.Memory: {
+    case CacheStorageType.Memory: {
       Logger.warn(
         'Memory session storage is not recommended for production. Prefer Redis.',
       );
 
       return sessionStorage;
-    }*/
+    }
     case CacheStorageType.Redis: {
       const connectionString = twentyConfigService.get('REDIS_URL');
 

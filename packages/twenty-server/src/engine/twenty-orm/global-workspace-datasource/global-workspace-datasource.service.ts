@@ -8,6 +8,7 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { isDefined } from 'twenty-shared/utils';
 import { DataSource } from 'typeorm';
 
+import { getPGliteDriver } from 'src/database/pglite/pglite-server';
 import { TwentyConfigService } from 'src/engine/core-modules/twenty-config/twenty-config.service';
 import { GlobalWorkspaceDataSource } from 'src/engine/twenty-orm/global-workspace-datasource/global-workspace-datasource';
 import { WorkspaceEventEmitter } from 'src/engine/workspace-event-emitter/workspace-event-emitter';
@@ -28,6 +29,8 @@ export class GlobalWorkspaceDataSourceService
   ) {}
 
   async onModuleInit(): Promise<void> {
+    const isLocalMode = this.twentyConfigService.get('LOCAL_MODE');
+
     this.globalWorkspaceDataSource = new GlobalWorkspaceDataSource(
       {
         url: this.twentyConfigService.get('PG_DATABASE_URL'),
@@ -51,6 +54,7 @@ export class GlobalWorkspaceDataSourceService
             'PG_POOL_ALLOW_EXIT_ON_IDLE',
           ),
         },
+        ...(isLocalMode ? { driver: getPGliteDriver() } : {}),
       },
       this.workspaceEventEmitter,
       this.coreDataSource,
